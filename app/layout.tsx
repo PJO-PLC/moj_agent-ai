@@ -79,6 +79,19 @@ export default function RootLayout({
             >
               📐 Formater
             </Link>
+            <Link
+              href="/search"
+              style={{
+                color: '#cfcfe0',
+                textDecoration: 'none',
+                fontSize: 14,
+                fontWeight: 600,
+                padding: '4px 10px',
+                borderRadius: 8,
+              }}
+            >
+              🌐 Szukaj
+            </Link>
           </nav>
 
           {/* Zawartość strony */}
