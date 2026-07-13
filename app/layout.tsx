@@ -92,6 +92,19 @@ export default function RootLayout({
             >
               🌐 Szukaj
             </Link>
+            <Link
+              href="/generate"
+              style={{
+                color: '#cfcfe0',
+                textDecoration: 'none',
+                fontSize: 14,
+                fontWeight: 600,
+                padding: '4px 10px',
+                borderRadius: 8,
+              }}
+            >
+              🎨 Grafiki
+            </Link>
           </nav>
 
           {/* Zawartość strony */}
