@@ -3,10 +3,10 @@
 import { useChat } from '@ai-sdk/react';
 import { useEffect, useRef, useState } from 'react';
 
-// ── Lekcja 2, W1: przełącznik modeli AI ─────────────────────────────────
+// ── Lekcja 2, W1: przełącznik modeli AI (Claude / Anthropic) ─────────────
 const MODELS = {
-  flash: { label: 'Flash', sub: 'szybki', emoji: '⚡', activeBg: '#2563eb', badgeBg: '#1e3a5f' },
-  pro: { label: 'Pro', sub: 'zaawansowany', emoji: '🧠', activeBg: '#7c3aed', badgeBg: '#3a1e5f' },
+  flash: { label: 'Haiku', sub: 'szybki', emoji: '⚡', activeBg: '#2563eb', badgeBg: '#1e3a5f' },
+  pro: { label: 'Opus', sub: 'zaawansowany', emoji: '🧠', activeBg: '#7c3aed', badgeBg: '#3a1e5f' },
 } as const;
 
 type ModelKey = keyof typeof MODELS;
@@ -327,9 +327,9 @@ export default function Page() {
               fontSize: 13,
             }}
           >
-            ⚠️ Nie udało się uzyskać odpowiedzi. Model <strong>🧠 Pro</strong> (gemini-3.1-pro-preview)
-            zwykle wymaga włączonego rozliczenia w Google AI Studio (darmowy limit = 0). Spróbuj
-            trybu <strong>⚡ Flash</strong>, który działa za darmo.
+            ⚠️ Nie udało się uzyskać odpowiedzi. Sprawdź, czy w pliku <code>.env.local</code> jest
+            poprawny klucz <strong>ANTHROPIC_API_KEY</strong>, albo spróbuj ponownie za chwilę.
+            Możesz też przełączyć się na szybszy tryb <strong>⚡ Haiku</strong>.
             {error?.message ? (
               <div style={{ marginTop: 6, color: '#c98a8a', fontSize: 11 }}>
                 Szczegóły: {error.message}

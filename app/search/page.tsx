@@ -206,9 +206,9 @@ export default function SearchPage() {
               fontSize: 13,
             }}
           >
-            ⚠️ Nie udało się uzyskać odpowiedzi. Spróbuj ponownie za chwilę — wyszukiwarka
-            (Tavily) lub model mogły chwilowo nie odpowiedzieć (limit darmowego klucza Gemini
-            to 20 zapytań/min).
+            ⚠️ Nie udało się uzyskać odpowiedzi. Spróbuj ponownie za chwilę — sprawdź też, czy w{' '}
+            <code>.env.local</code> jest poprawny klucz <strong>ANTHROPIC_API_KEY</strong>{' '}
+            (wyszukiwanie działa natywnie przez Claude).
             {error?.message ? (
               <div style={{ marginTop: 6, color: '#c98a8a', fontSize: 11 }}>
                 Szczegóły: {error.message}

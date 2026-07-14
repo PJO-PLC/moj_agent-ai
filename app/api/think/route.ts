@@ -1,4 +1,4 @@
-import { google } from '@ai-sdk/google';
+import { anthropic } from '@ai-sdk/anthropic';
 import { streamText, convertToModelMessages, type UIMessage } from 'ai';
 
 export const maxDuration = 60;
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
 
   const result = streamText({
-    model: google('gemini-3.5-flash'),
+    model: anthropic('claude-opus-4-8'),
     system: THINK_PROMPT,
     messages: await convertToModelMessages(messages),
   });

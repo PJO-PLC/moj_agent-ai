@@ -28,6 +28,20 @@ export default function RootLayout({
             }}
           >
             <Link
+              href="/agent"
+              style={{
+                color: '#fff',
+                textDecoration: 'none',
+                fontSize: 14,
+                fontWeight: 700,
+                padding: '4px 12px',
+                borderRadius: 8,
+                background: '#7c3aed',
+              }}
+            >
+              🤖 Agent
+            </Link>
+            <Link
               href="/"
               style={{
                 color: '#cfcfe0',
@@ -38,7 +52,7 @@ export default function RootLayout({
                 borderRadius: 8,
               }}
             >
-              🤖 Chat
+              💬 Chat
             </Link>
             <Link
               href="/think"
@@ -91,6 +105,19 @@ export default function RootLayout({
               }}
             >
               🌐 Szukaj
+            </Link>
+            <Link
+              href="/vision"
+              style={{
+                color: '#cfcfe0',
+                textDecoration: 'none',
+                fontSize: 14,
+                fontWeight: 600,
+                padding: '4px 10px',
+                borderRadius: 8,
+              }}
+            >
+              👁️ Vision
             </Link>
             <Link
               href="/generate"

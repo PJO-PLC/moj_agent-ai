@@ -1,15 +1,28 @@
-import { GoogleGenAI, Modality } from '@google/genai';
+// Generowanie obrazów bywa wolne — daj zapas czasu
+export const maxDuration = 60;
 
-// Generowanie obrazów bywa wolne (5-15 s) — daj zapas czasu
-export const maxDuration = 30;
+// UWAGA: modele Claude (Anthropic) NIE generują obrazów — potrafią je tylko
+// analizować (patrz /vision). Do generowania grafiki używamy więc darmowego,
+// niezależnego serwisu Pollinations (bez klucza API), server-side.
+async function generateWithPollinations(prompt: string) {
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+    prompt
+  )}?width=768&height=768&nologo=true`;
 
-// Model obrazowy z Google AI Studio (Nano Banana 2 Lite) — darmowy w free tier,
-// ten sam klucz API co reszta agenta.
-const IMAGE_MODEL = 'gemini-3.1-flash-lite-image';
+  const res = await fetch(url, { signal: AbortSignal.timeout(50000) });
+  if (!res.ok) {
+    throw new Error(`Pollinations zwrócił status ${res.status}.`);
+  }
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-});
+  const mime = res.headers.get('content-type') ?? 'image/jpeg';
+  const buffer = Buffer.from(await res.arrayBuffer());
+  const base64 = buffer.toString('base64');
+
+  return {
+    image: `data:${mime};base64,${base64}`,
+    text: 'Wygenerowano darmowym modelem (Pollinations).',
+  };
+}
 
 export async function POST(req: Request) {
   let prompt: string;
@@ -28,43 +41,12 @@ export async function POST(req: Request) {
   }
 
   try {
-    const response = await ai.models.generateContent({
-      model: IMAGE_MODEL,
-      contents: prompt,
-      config: {
-        responseModalities: [Modality.TEXT, Modality.IMAGE],
-      },
-    });
-
-    const parts = response.candidates?.[0]?.content?.parts ?? [];
-
-    let image: string | null = null;
-    let text = '';
-
-    for (const part of parts) {
-      if (part.inlineData?.data) {
-        const mime = part.inlineData.mimeType ?? 'image/png';
-        image = `data:${mime};base64,${part.inlineData.data}`;
-      } else if (part.text) {
-        text += part.text;
-      }
-    }
-
-    if (!image) {
-      return Response.json(
-        {
-          error:
-            'Model nie zwrócił obrazu. Spróbuj innego opisu lub ponów za chwilę.',
-        },
-        { status: 500 }
-      );
-    }
-
-    return Response.json({ image, text: text.trim() });
+    const result = await generateWithPollinations(prompt.trim());
+    return Response.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'nieznany błąd';
     return Response.json(
-      { error: `Błąd generowania obrazu: ${message}` },
+      { error: `Nie udało się wygenerować obrazu: ${message}` },
       { status: 500 }
     );
   }

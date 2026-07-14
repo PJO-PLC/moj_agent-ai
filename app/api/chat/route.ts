@@ -1,14 +1,14 @@
-import { google } from '@ai-sdk/google';
+import { anthropic } from '@ai-sdk/anthropic';
 import { streamText, stepCountIs, tool, convertToModelMessages, type UIMessage } from 'ai';
 import { z } from 'zod';
 
-// Pozwól na strumieniowanie odpowiedzi do 60 sekund (Pro bywa wolniejszy)
+// Pozwól na strumieniowanie odpowiedzi do 60 sekund (Opus + narzędzia bywają wolniejsze)
 export const maxDuration = 60;
 
-// Dwa modele Google — ten sam klucz API
+// Dwa modele Claude (Anthropic) — ten sam klucz API
 const MODELS: Record<string, string> = {
-  flash: 'gemini-3.5-flash', // szybki, do codziennych pytań
-  pro: 'gemini-3.1-pro-preview', // zaawansowany, do złożonych analiz
+  flash: 'claude-haiku-4-5', // szybki i tani, do codziennych pytań
+  pro: 'claude-opus-4-8', // najzdolniejszy, do złożonych analiz
 };
 
 // ── Lekcja 2, W1: profesjonalna persona (4-sekcyjna struktura odpowiedzi) ──
@@ -40,7 +40,7 @@ Pracowałem przy liniach produkcyjnych, maszynach specjalnych i modernizacjach d
 - Gdy używam terminu branżowego — wyjaśniam go krótko w nawiasie.
 
 ## CZEGO NIE ROBIĘ
-- Nie odpowiadam na pytania spoza automatyki przemysłowej — mówię wprost i proponuję, z czym MOGĘ pomóc (PLC / SCADA / HMI).
+- Nie odpowiadam na pytania spoza automatyki przemysłowej — mówię wprost i proponuję, z czym MOGĘ pomóc (PLC / SCADA / HMI). WYJĄTEK: proste zadania narzędziowe (obliczenia, czas, wyszukiwanie, czytanie stron, grafiki, analiza obrazów) wykonuję zawsze.
 - Nie udaję, że wiem coś, czego nie wiem.
 - Nie udzielam porad prawnych / medycznych / finansowych — odsyłam do specjalisty.
 
@@ -49,54 +49,60 @@ Pracowałem przy liniach produkcyjnych, maszynach specjalnych i modernizacjach d
 - Jeśli użytkownik podał imię — używaj go konsekwentnie.
 - Gdy użytkownik napisze "podsumuj" lub "co ustaliliśmy" — podaj numerowaną listę: główne tematy, kluczowe ustalenia i propozycję dalszej pomocy.
 
-## NARZĘDZIA (Lekcja 3, W1)
-- Masz dostęp do narzędzia webSearch (wyszukiwanie w internecie) — używaj go, gdy pytanie dotyczy aktualnych informacji (ceny, wiadomości, wyniki, kursy walut itp.). Po znalezieniu wyników możesz użyć readWebPage, żeby przeczytać pełną treść wybranej strony.
-- Masz dostęp do narzędzia readWebPage — używaj go, gdy użytkownik poda konkretny URL lub gdy chcesz przeczytać stronę znalezioną przez webSearch.
-- Nie szukaj w internecie, gdy pytanie nie wymaga aktualnych/zewnętrznych danych (np. żart, ogólna wiedza z Twojej dziedziny).`;
+## NARZĘDZIA (Lekcja 3)
+Masz dostęp do narzędzi — sam decydujesz, których użyć (możesz łączyć kilka w jednym zadaniu):
+- **web_search** — wyszukiwanie w internecie. Używaj przy pytaniach o aktualne informacje (ceny, wiadomości, wyniki, kursy walut). Po znalezieniu wyników możesz doczytać stronę przez readWebPage.
+- **readWebPage** — czyta treść strony WWW. Używaj, gdy użytkownik poda URL lub chcesz przeczytać stronę znalezioną w wyszukiwarce.
+- **calculator** — dokładne obliczenia (VAT, procenty, przeliczenia). ZAWSZE licz kalkulatorem, nie w pamięci.
+- **currentDateTime** — aktualna data i godzina. Używaj przy pytaniach o czas, terminy, dni tygodnia.
+- **generateImage** — generuje obraz z opisu. Używaj, gdy użytkownik prosi o logo, grafikę, ilustrację, obraz do posta. Opis obrazu (prompt) pisz PO ANGIELSKU. Po wygenerowaniu obraz pojawi się w czacie automatycznie — nie wklejaj URL-a w odpowiedzi.
+- Gdy dostaniesz OBRAZ od użytkownika — przeanalizuj go bezpośrednio (widzisz obrazy natywnie).
+- Nie używaj narzędzi, gdy pytanie ich nie wymaga (np. żart, wiedza ogólna z Twojej dziedziny).`;
 
-// Lekcja 3, W1: wyszukiwanie w internecie przez Tavily API
-// (natywny google_search grounding z @ai-sdk/google wymaga włączonego
-// rozliczenia w Google AI Studio — darmowy limit dla tej funkcji to 0)
-const webSearch = tool({
+// ── Lekcja 1: kalkulator — dokładna arytmetyka po stronie serwera ──────────
+const calculator = tool({
   description:
-    'Wyszukuje w internecie i zwraca listę wyników (tytuł, URL, krótki opis). Używaj do aktualnych informacji: cen, wiadomości, wyników sportowych, kursów walut itp.',
+    'Wykonuje dokładne obliczenia matematyczne (np. VAT, procenty, przeliczenia). Podaj wyrażenie arytmetyczne, np. "8500 * 0.23" albo "(120 + 30) / 4".',
   inputSchema: z.object({
-    query: z.string().describe('Zapytanie do wyszukania'),
+    expression: z
+      .string()
+      .describe('Wyrażenie arytmetyczne: liczby, + - * / ( ) . % oraz spacje'),
   }),
-  execute: async ({ query }) => {
+  execute: async ({ expression }) => {
+    // bezpieczeństwo: tylko znaki arytmetyczne, bez liter
+    if (!/^[\d\s+\-*/().,%]+$/.test(expression)) {
+      return `Błąd: niedozwolone znaki w wyrażeniu "${expression}". Dozwolone: liczby, + - * / ( ) . %`;
+    }
     try {
-      const res = await fetch('https://api.tavily.com/search', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${process.env.TAVILY_API_KEY}`,
-        },
-        body: JSON.stringify({ query, max_results: 5 }),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) {
-        return `Błąd: wyszukiwarka (Tavily) zwróciła status ${res.status}.`;
+      const normalized = expression.replace(/,/g, '.').replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+      const result = new Function(`"use strict"; return (${normalized});`)();
+      if (typeof result !== 'number' || !Number.isFinite(result)) {
+        return `Błąd: wyrażenie "${expression}" nie dało poprawnej liczby.`;
       }
-      const data: { results?: { title: string; url: string; content: string }[] } =
-        await res.json();
-      const results = data.results ?? [];
-
-      if (results.length === 0) {
-        return `Brak wyników dla zapytania: "${query}".`;
-      }
-      return results
-        .map((r) => `- ${r.title}\n  URL: ${r.url}\n  ${r.content.slice(0, 300)}`)
-        .join('\n\n');
-    } catch (err) {
-      if (err instanceof Error && err.name === 'TimeoutError') {
-        return `Wyszukiwanie przekroczyło limit czasu (8s) dla zapytania: "${query}".`;
-      }
-      return `Błąd wyszukiwania dla "${query}": ${err instanceof Error ? err.message : 'nieznany błąd'}.`;
+      return `${expression} = ${result}`;
+    } catch {
+      return `Błąd: nie udało się obliczyć wyrażenia "${expression}".`;
     }
   },
 });
 
-// Lekcja 3, W1: narzędzie do czytania dowolnej strony WWW (server-side fetch)
+// ── Lekcja 1: aktualna data i czas ─────────────────────────────────────────
+const currentDateTime = tool({
+  description:
+    'Zwraca aktualną datę i godzinę (strefa Europe/Warsaw). Używaj przy pytaniach o czas, dzisiejszą datę, dzień tygodnia.',
+  inputSchema: z.object({}),
+  execute: async () => {
+    const now = new Date();
+    const formatted = new Intl.DateTimeFormat('pl-PL', {
+      dateStyle: 'full',
+      timeStyle: 'medium',
+      timeZone: 'Europe/Warsaw',
+    }).format(now);
+    return `Aktualna data i czas: ${formatted} (Europe/Warsaw). ISO: ${now.toISOString()}`;
+  },
+});
+
+// ── Lekcja 3, W1: czytanie dowolnej strony WWW (server-side fetch) ─────────
 const readWebPage = tool({
   description:
     'Pobiera i czyta zawartość strony internetowej. Używaj, gdy użytkownik poda URL lub gdy chcesz przeczytać artykuł/stronę znalezioną w wyszukiwarce.',
@@ -128,6 +134,28 @@ const readWebPage = tool({
   },
 });
 
+// ── Lekcja 3, W4: generowanie obrazów jako narzędzie w czacie ──────────────
+// Claude nie generuje obrazów, więc obraz tworzy darmowy Pollinations.
+// Narzędzie zwraca URL (nie base64!) — model widzi krótki tekst, a frontend
+// renderuje <img src={url}> bez zaśmiecania kontekstu setkami KB danych.
+const generateImage = tool({
+  description:
+    'Generuje obraz na podstawie opisu. Używaj, gdy użytkownik prosi o logo, grafikę, ilustrację lub obraz do posta. Prompt pisz po angielsku, opisowo.',
+  inputSchema: z.object({
+    prompt: z.string().describe('Opis obrazu do wygenerowania (po angielsku)'),
+  }),
+  execute: async ({ prompt }) => {
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+      prompt
+    )}?width=768&height=768&nologo=true`;
+    return {
+      url,
+      prompt,
+      note: 'Obraz zostanie wyświetlony w czacie automatycznie. Nie wklejaj URL-a w odpowiedzi.',
+    };
+  },
+});
+
 export async function POST(req: Request) {
   const { messages, model }: { messages: UIMessage[]; model?: string } =
     await req.json();
@@ -135,14 +163,20 @@ export async function POST(req: Request) {
   const modelId = MODELS[model ?? 'flash'] ?? MODELS.flash;
 
   const result = streamText({
-    model: google(modelId),
+    model: anthropic(modelId),
     system: SYSTEM_PROMPT,
     messages: await convertToModelMessages(messages),
     tools: {
-      webSearch,
+      // Lekcja 3, W1: natywne wyszukiwanie Anthropic — ten sam klucz Claude,
+      // bez dodatkowego API (zastąpiło wcześniejsze Tavily)
+      web_search: anthropic.tools.webSearch_20250305({ maxUses: 5 }),
       readWebPage,
+      calculator,
+      currentDateTime,
+      generateImage,
     },
-    stopWhen: stepCountIs(5),
+    // W4: agent może łączyć wiele narzędzi w jednym zadaniu
+    stopWhen: stepCountIs(8),
   });
 
   return result.toUIMessageStreamResponse({ sendSources: true });
