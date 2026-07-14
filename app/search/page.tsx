@@ -1,14 +1,14 @@
-'use client';
+﻿'use client';
 
 import { useChat } from '@ai-sdk/react';
 import { useEffect, useRef, useState } from 'react';
 
-// Przykładowe pytania startowe — wymagają aktualnych danych z internetu
+// PrzykÅ‚adowe pytania startowe â€” wymagajÄ… aktualnych danych z internetu
 const EXAMPLES = [
-  'Jakie są najnowsze wiadomości o sztucznej inteligencji?',
+  'Jakie sÄ… najnowsze wiadomoÅ›ci o sztucznej inteligencji?',
   'Ile kosztuje iPhone 16 Pro w Polsce?',
-  'Kto wygrał ostatni mecz reprezentacji Polski?',
-  'Jakie filmy są teraz w kinach?',
+  'Kto wygraÅ‚ ostatni mecz reprezentacji Polski?',
+  'Jakie filmy sÄ… teraz w kinach?',
 ];
 
 type MessagePart = { type: string; text?: string; url?: string; title?: string };
@@ -57,15 +57,15 @@ export default function SearchPage() {
         padding: '0 16px',
       }}
     >
-      {/* Nagłówek */}
+      {/* NagÅ‚Ã³wek */}
       <header style={{ padding: '20px 4px 12px', borderBottom: '1px solid #333' }}>
-        <div style={{ fontSize: 22, fontWeight: 700 }}>🌐 Agent z wyszukiwarką</div>
+        <div style={{ fontSize: 22, fontWeight: 700 }}>ðŸŒ Agent z wyszukiwarkÄ…</div>
         <div style={{ fontSize: 13, color: '#888', marginTop: 4 }}>
-          Przeszukuję prawdziwy internet i czytam strony.
+          PrzeszukujÄ™ prawdziwy internet i czytam strony.
         </div>
       </header>
 
-      {/* Lista wiadomości */}
+      {/* Lista wiadomoÅ›ci */}
       <div
         style={{
           flex: 1,
@@ -79,7 +79,7 @@ export default function SearchPage() {
         {messages.length === 0 && (
           <div style={{ marginTop: 24, textAlign: 'center' }}>
             <p style={{ color: '#777', marginBottom: 16 }}>
-              Napisz coś albo wybierz przykładowe pytanie:
+              Napisz coÅ› albo wybierz przykÅ‚adowe pytanie:
             </p>
             <div
               style={{
@@ -141,7 +141,7 @@ export default function SearchPage() {
                 {text}
               </div>
 
-              {/* Cytowane źródła — klikalne linki */}
+              {/* Cytowane ÅºrÃ³dÅ‚a â€” klikalne linki */}
               {sources.length > 0 && (
                 <div
                   style={{
@@ -151,7 +151,7 @@ export default function SearchPage() {
                     padding: '4px 2px',
                   }}
                 >
-                  <span style={{ fontSize: 11, color: '#888' }}>🔗 Źródła:</span>
+                  <span style={{ fontSize: 11, color: '#888' }}>ðŸ”— Å¹rÃ³dÅ‚a:</span>
                   {sources.map((s, i) => (
                     <a
                       key={s.url ?? i}
@@ -190,7 +190,7 @@ export default function SearchPage() {
               fontStyle: 'italic',
             }}
           >
-            🔎 Szukam…
+            ðŸ”Ž Szukamâ€¦
           </div>
         )}
 
@@ -206,12 +206,12 @@ export default function SearchPage() {
               fontSize: 13,
             }}
           >
-            ⚠️ Nie udało się uzyskać odpowiedzi. Spróbuj ponownie za chwilę — sprawdź też, czy w{' '}
-            <code>.env.local</code> jest poprawny klucz <strong>ANTHROPIC_API_KEY</strong>{' '}
-            (wyszukiwanie działa natywnie przez Claude).
+            âš ï¸ Nie udaÅ‚o siÄ™ uzyskaÄ‡ odpowiedzi. SprÃ³buj ponownie za chwilÄ™ â€” sprawdÅº teÅ¼, czy w{' '}
+            <code>.env.local</code> jest poprawny klucz <strong>ANTHROPIC_KEY</strong>{' '}
+            (wyszukiwanie dziaÅ‚a natywnie przez Claude).
             {error?.message ? (
               <div style={{ marginTop: 6, color: '#c98a8a', fontSize: 11 }}>
-                Szczegóły: {error.message}
+                SzczegÃ³Å‚y: {error.message}
               </div>
             ) : null}
           </div>
@@ -259,9 +259,10 @@ export default function SearchPage() {
             cursor: isLoading || !input.trim() ? 'not-allowed' : 'pointer',
           }}
         >
-          Wyślij
+          WyÅ›lij
         </button>
       </form>
     </main>
   );
 }
+

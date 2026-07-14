@@ -1,4 +1,4 @@
-import { anthropic } from '@ai-sdk/anthropic';
+import { anthropic } from '@/lib/anthropic';
 import { streamText, convertToModelMessages, type UIMessage } from 'ai';
 
 export const maxDuration = 60;

@@ -14,6 +14,11 @@ const TOOLS = [
   { emoji: '🕐', name: 'Data i czas' },
   { emoji: '🌐', name: 'Web Search (Claude)' },
   { emoji: '📄', name: 'Czytanie stron' },
+  { emoji: '🌤️', name: 'Pogoda' },
+  { emoji: '💶', name: 'Kursy NBP' },
+  { emoji: '📅', name: 'Święta' },
+  { emoji: '📖', name: 'Wikipedia' },
+  { emoji: '📝', name: 'Notatki' },
   { emoji: '🎨', name: 'Generowanie obrazów' },
   { emoji: '👁️', name: 'Analiza obrazów' },
 ] as const;
@@ -33,6 +38,12 @@ const TOOL_EMOJI: Record<string, string> = {
   currentDateTime: '🕐',
   web_search: '🌐',
   readWebPage: '📄',
+  getWeather: '🌤️',
+  getExchangeRate: '💶',
+  getHolidays: '📅',
+  searchWikipedia: '📖',
+  saveNote: '📝',
+  getNotes: '🗂️',
   generateImage: '🎨',
 };
 
@@ -482,7 +493,7 @@ export default function AgentPage() {
             }}
           >
             ⚠️ Nie udało się wykonać zadania. Sprawdź, czy w <code>.env.local</code> jest poprawny
-            klucz <strong>ANTHROPIC_API_KEY</strong>, i spróbuj ponownie.
+            klucz <strong>ANTHROPIC_KEY</strong>, i spróbuj ponownie.
             {error?.message ? (
               <div style={{ marginTop: 6, color: '#c98a8a', fontSize: 11 }}>
                 Szczegóły: {error.message}

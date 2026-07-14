@@ -1,17 +1,17 @@
-'use client';
+﻿'use client';
 
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import { useEffect, useRef, useState } from 'react';
 
-// Lekcja 3, W3: analiza obrazów — Ctrl+V, upload, drag & drop.
+// Lekcja 3, W3: analiza obrazÃ³w â€” Ctrl+V, upload, drag & drop.
 
 const EXAMPLES = [
   'Co widzisz na tym obrazie?',
-  'Wyciągnij cały tekst z tego screena',
+  'WyciÄ…gnij caÅ‚y tekst z tego screena',
   'Opisz to w 3 zdaniach',
-  'Jakie kolory dominują? Podaj kody HEX',
-  'Napisz opis sprzedażowy na Allegro',
+  'Jakie kolory dominujÄ…? Podaj kody HEX',
+  'Napisz opis sprzedaÅ¼owy na Allegro',
 ];
 
 const ACCEPTED = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
@@ -35,16 +35,16 @@ function messageImages(message: { parts: Part[] }) {
 function readImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!ACCEPTED.includes(file.type)) {
-      reject(new Error('Obsługiwane formaty: PNG, JPG, GIF, WEBP.'));
+      reject(new Error('ObsÅ‚ugiwane formaty: PNG, JPG, GIF, WEBP.'));
       return;
     }
     if (file.size > MAX_BYTES) {
-      reject(new Error('Max 4MB. Zrób screenshot fragmentu.'));
+      reject(new Error('Max 4MB. ZrÃ³b screenshot fragmentu.'));
       return;
     }
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error('Nie udało się wczytać pliku.'));
+    reader.onerror = () => reject(new Error('Nie udaÅ‚o siÄ™ wczytaÄ‡ pliku.'));
     reader.readAsDataURL(file);
   });
 }
@@ -55,7 +55,7 @@ export default function VisionPage() {
   });
 
   const [input, setInput] = useState('');
-  // Wklejony / wgrany obraz oczekujący na wysłanie (data URL + metadane)
+  // Wklejony / wgrany obraz oczekujÄ…cy na wysÅ‚anie (data URL + metadane)
   const [image, setImage] = useState<{ url: string; mediaType: string; name: string } | null>(
     null,
   );
@@ -77,11 +77,11 @@ export default function VisionPage() {
       setImage({ url, mediaType: file.type, name: file.name || 'obraz' });
       setLocalError(null);
     } catch (e) {
-      setLocalError(e instanceof Error ? e.message : 'Błąd wczytywania obrazu.');
+      setLocalError(e instanceof Error ? e.message : 'BÅ‚Ä…d wczytywania obrazu.');
     }
   };
 
-  // 1) Ctrl+V — screenshot ze schowka
+  // 1) Ctrl+V â€” screenshot ze schowka
   const handlePaste = (e: React.ClipboardEvent) => {
     const items = e.clipboardData?.items;
     if (!items) return;
@@ -115,7 +115,7 @@ export default function VisionPage() {
   const send = (text: string) => {
     const trimmed = text.trim();
     if (isLoading) return;
-    // wymagamy albo tekstu, albo obrazu (obraz sam też ma sens)
+    // wymagamy albo tekstu, albo obrazu (obraz sam teÅ¼ ma sens)
     if (!trimmed && !image) return;
     sendMessage({
       text: trimmed || 'Przeanalizuj ten obraz.',
@@ -143,7 +143,7 @@ export default function VisionPage() {
         if (!dragging) setDragging(true);
       }}
       onDragLeave={(e) => {
-        // tylko gdy naprawdę opuszczamy główny obszar
+        // tylko gdy naprawdÄ™ opuszczamy gÅ‚Ã³wny obszar
         if (e.currentTarget === e.target) setDragging(false);
       }}
       onDrop={handleDrop}
@@ -176,19 +176,19 @@ export default function VisionPage() {
             pointerEvents: 'none',
           }}
         >
-          🖱️ Upuść obraz
+          ðŸ–±ï¸ UpuÅ›Ä‡ obraz
         </div>
       )}
 
-      {/* Nagłówek */}
+      {/* NagÅ‚Ã³wek */}
       <header style={{ padding: '20px 4px 12px', borderBottom: '1px solid #333' }}>
-        <div style={{ fontSize: 22, fontWeight: 700 }}>👁️ Agent Vision</div>
+        <div style={{ fontSize: 22, fontWeight: 700 }}>ðŸ‘ï¸ Agent Vision</div>
         <div style={{ fontSize: 13, color: '#888', marginTop: 4 }}>
-          Wklej screenshot (Ctrl+V), wrzuć plik lub przeciągnij obraz.
+          Wklej screenshot (Ctrl+V), wrzuÄ‡ plik lub przeciÄ…gnij obraz.
         </div>
       </header>
 
-      {/* Lista wiadomości */}
+      {/* Lista wiadomoÅ›ci */}
       <div
         style={{
           flex: 1,
@@ -199,7 +199,7 @@ export default function VisionPage() {
           gap: 12,
         }}
       >
-        {/* Duża strefa startowa (przed pierwszą wiadomością) */}
+        {/* DuÅ¼a strefa startowa (przed pierwszÄ… wiadomoÅ›ciÄ…) */}
         {!hasMessages && (
           <button
             type="button"
@@ -218,11 +218,11 @@ export default function VisionPage() {
               alignItems: 'center',
             }}
           >
-            <div style={{ fontSize: 15 }}>📸 <strong>Ctrl+V</strong> — wklej screenshot</div>
-            <div style={{ fontSize: 15 }}>📁 <strong>Kliknij</strong> — wybierz plik</div>
-            <div style={{ fontSize: 15 }}>🖱️ <strong>Przeciągnij</strong> — upuść obraz</div>
+            <div style={{ fontSize: 15 }}>ðŸ“¸ <strong>Ctrl+V</strong> â€” wklej screenshot</div>
+            <div style={{ fontSize: 15 }}>ðŸ“ <strong>Kliknij</strong> â€” wybierz plik</div>
+            <div style={{ fontSize: 15 }}>ðŸ–±ï¸ <strong>PrzeciÄ…gnij</strong> â€” upuÅ›Ä‡ obraz</div>
             <div style={{ fontSize: 12, color: '#777', marginTop: 6 }}>
-              PNG · JPG · GIF · WEBP, max 4MB
+              PNG Â· JPG Â· GIF Â· WEBP, max 4MB
             </div>
           </button>
         )}
@@ -276,7 +276,7 @@ export default function VisionPage() {
           );
         })}
 
-        {/* Po wrzuceniu obrazu, przed wysłaniem — przykładowe pytania */}
+        {/* Po wrzuceniu obrazu, przed wysÅ‚aniem â€” przykÅ‚adowe pytania */}
         {image && !isLoading && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignSelf: 'stretch' }}>
             {EXAMPLES.map((q) => (
@@ -313,7 +313,7 @@ export default function VisionPage() {
               fontStyle: 'italic',
             }}
           >
-            👁️ Analizuję obraz…
+            ðŸ‘ï¸ AnalizujÄ™ obrazâ€¦
           </div>
         )}
 
@@ -329,11 +329,11 @@ export default function VisionPage() {
               fontSize: 13,
             }}
           >
-            ⚠️ Nie udało się przeanalizować obrazu. Spróbuj ponownie za chwilę (sprawdź też, czy
-            w <code>.env.local</code> jest poprawny klucz ANTHROPIC_API_KEY).
+            âš ï¸ Nie udaÅ‚o siÄ™ przeanalizowaÄ‡ obrazu. SprÃ³buj ponownie za chwilÄ™ (sprawdÅº teÅ¼, czy
+            w <code>.env.local</code> jest poprawny klucz ANTHROPIC_KEY).
             {error?.message ? (
               <div style={{ marginTop: 6, color: '#c98a8a', fontSize: 11 }}>
-                Szczegóły: {error.message}
+                SzczegÃ³Å‚y: {error.message}
               </div>
             ) : null}
           </div>
@@ -342,7 +342,7 @@ export default function VisionPage() {
         <div ref={endRef} />
       </div>
 
-      {/* Podgląd wklejonego/wgranego obrazu nad polem tekstowym */}
+      {/* PodglÄ…d wklejonego/wgranego obrazu nad polem tekstowym */}
       {image && (
         <div
           style={{
@@ -363,12 +363,12 @@ export default function VisionPage() {
             style={{ maxHeight: 120, maxWidth: 160, borderRadius: 8, border: '1px solid #333' }}
           />
           <div style={{ flex: 1, fontSize: 13, color: '#aaa' }}>
-            📎 Obraz gotowy — zadaj pytanie o ten obraz.
+            ðŸ“Ž Obraz gotowy â€” zadaj pytanie o ten obraz.
           </div>
           <button
             type="button"
             onClick={() => setImage(null)}
-            title="Usuń obraz"
+            title="UsuÅ„ obraz"
             style={{
               background: '#2a1a1a',
               border: '1px solid #7a2a2a',
@@ -380,13 +380,13 @@ export default function VisionPage() {
               fontSize: 15,
             }}
           >
-            ✕
+            âœ•
           </button>
         </div>
       )}
 
       {localError && (
-        <div style={{ color: '#ffb4b4', fontSize: 12, marginBottom: 8 }}>⚠️ {localError}</div>
+        <div style={{ color: '#ffb4b4', fontSize: 12, marginBottom: 8 }}>âš ï¸ {localError}</div>
       )}
 
       {/* Ukryty input pliku */}
@@ -422,13 +422,13 @@ export default function VisionPage() {
             cursor: 'pointer',
           }}
         >
-          📎
+          ðŸ“Ž
         </button>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onPaste={handlePaste}
-          placeholder={image ? 'Zadaj pytanie o obraz…' : 'Wklej obraz (Ctrl+V) lub napisz…'}
+          placeholder={image ? 'Zadaj pytanie o obrazâ€¦' : 'Wklej obraz (Ctrl+V) lub napiszâ€¦'}
           style={{
             flex: 1,
             background: '#1a1a2a',
@@ -454,9 +454,10 @@ export default function VisionPage() {
             cursor: isLoading || (!input.trim() && !image) ? 'not-allowed' : 'pointer',
           }}
         >
-          Wyślij
+          WyÅ›lij
         </button>
       </form>
     </main>
   );
 }
+

@@ -88,3 +88,157 @@ body {
   color: #b8b8c8;
   margin: 8px 0;
 }
+
+/* ═══ Lekcja 4, W4: layout z sidebar + mobile hamburger ═══ */
+.app-shell {
+  display: flex;
+  height: 100vh;
+}
+.app-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.sidebar {
+  width: 200px;
+  flex-shrink: 0;
+  background: #0d0d12;
+  border-right: 1px solid #26262f;
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+.sidebar-brand {
+  font-size: 16px;
+  font-weight: 800;
+  padding: 4px 12px 14px;
+  color: #ededed;
+}
+.nav-link {
+  display: block;
+  color: #cfcfe0;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.nav-link:hover {
+  background: #1a1a24;
+}
+.nav-link-active {
+  background: #7c3aed;
+  color: #fff;
+}
+.mobile-topbar {
+  display: none;
+}
+.mobile-menu {
+  display: none;
+}
+@media (max-width: 768px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .sidebar {
+    display: none;
+  }
+  .mobile-topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: #0d0d12;
+    border-bottom: 1px solid #26262f;
+  }
+  .hamburger {
+    background: #1a1a24;
+    border: 1px solid #333;
+    color: #ededed;
+    border-radius: 8px;
+    width: 36px;
+    height: 32px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .mobile-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    background: #0d0d12;
+    border-bottom: 1px solid #26262f;
+  }
+}
+
+/* ═══ Lekcja 4, W4: dashboard — karty, animacje, skeleton ═══ */
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 700px) {
+  .dash-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.dash-card {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  padding: 18px;
+  animation: dash-fade-in 0.5s ease both;
+}
+.dash-card-weather {
+  background: linear-gradient(135deg, rgba(14, 40, 90, 0.55), rgba(8, 60, 80, 0.45));
+}
+.dash-card-rates {
+  background: linear-gradient(135deg, rgba(10, 60, 35, 0.55), rgba(6, 78, 59, 0.4));
+}
+.dash-card-holidays {
+  background: linear-gradient(135deg, rgba(90, 45, 8, 0.5), rgba(120, 70, 10, 0.35));
+}
+.dash-card-actions {
+  background: linear-gradient(135deg, rgba(70, 20, 110, 0.5), rgba(120, 20, 80, 0.35));
+}
+@keyframes dash-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.skeleton {
+  background: #23232f;
+  border-radius: 8px;
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.dash-action {
+  display: block;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ededed;
+  text-decoration: none;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dash-action:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
