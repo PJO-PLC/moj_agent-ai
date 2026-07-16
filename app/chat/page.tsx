@@ -1,7 +1,9 @@
 'use client';
 
 import { useChat } from '@ai-sdk/react';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
 
 // ── Lekcja 2, W1: przełącznik modeli AI (Claude / Anthropic) ─────────────
 const MODELS = {
@@ -25,8 +27,76 @@ function messageText(message: { parts: Array<{ type: string; text?: string }> })
     .join('');
 }
 
+// Lekcja 5, W4: strona /history linkuje tu przez ?conversation=ID ("Kontynuuj
+// rozmowę"). useSearchParams wymaga granicy Suspense w App Routerze.
 export default function Page() {
-  const { messages, sendMessage, status, setMessages, error } = useChat();
+  return (
+    <Suspense fallback={null}>
+      <ChatPage />
+    </Suspense>
+  );
+}
+
+function ChatPage() {
+  const searchParams = useSearchParams();
+  const requestedConversationId = searchParams.get('conversation');
+
+  // ── Lekcja 5, W3: identyfikacja użytkownika (do L7 bez logowania) ────────
+  // UUID w localStorage + rekord w user_profiles (imię uzupełni agent toolem).
+  const userIdRef = useRef<string | null>(null);
+  const ensureUserId = (): string => {
+    if (userIdRef.current) return userIdRef.current;
+    let id = localStorage.getItem('user_id');
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem('user_id', id);
+    }
+    userIdRef.current = id;
+    return id;
+  };
+
+  // ── Lekcja 5, W2: pamięć trwała — rozmowa żyje w Supabase, nie w RAM ─────
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const convIdRef = useRef<string | null>(null);
+  // Guard: gdy user wyśle 2 wiadomości zanim insert się skończy — jeden rekord
+  const convPromiseRef = useRef<Promise<string | null> | null>(null);
+
+  // Nowa rozmowa powstaje przy PIERWSZEJ wiadomości (tytuł = jej początek)
+  const ensureConversation = (firstText: string): Promise<string | null> => {
+    if (convIdRef.current) return Promise.resolve(convIdRef.current);
+    if (!convPromiseRef.current) {
+      convPromiseRef.current = (async () => {
+        const { data, error } = await supabase
+          .from('conversations')
+          .insert({ title: firstText.slice(0, 50) })
+          .select('id')
+          .single();
+        if (error || !data) return null;
+        convIdRef.current = data.id as string;
+        return data.id as string;
+      })();
+    }
+    return convPromiseRef.current;
+  };
+
+  // Zapis wiadomości w tle (nie blokuje UI) + odświeżenie updated_at rozmowy
+  const persistMessage = async (role: 'user' | 'assistant', content: string) => {
+    if (!content.trim()) return;
+    const conversationId = await ensureConversation(content);
+    if (!conversationId) return;
+    await supabase.from('messages').insert({ conversation_id: conversationId, role, content });
+    await supabase
+      .from('conversations')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', conversationId);
+  };
+
+  const { messages, sendMessage, status, setMessages, error } = useChat({
+    // Odpowiedź agenta zapisujemy, gdy stream się zakończy
+    onFinish: ({ message, isError }) => {
+      if (!isError) void persistMessage('assistant', messageText(message));
+    },
+  });
   const [input, setInput] = useState('');
   const [model, setModel] = useState<ModelKey>('flash');
   const [msgModels, setMsgModels] = useState<Record<string, ModelKey>>({});
@@ -34,6 +104,54 @@ export default function Page() {
   const [copied, setCopied] = useState(false);
   const lastSentModelRef = useRef<ModelKey>('flash');
   const endRef = useRef<HTMLDivElement>(null);
+
+  // Po odświeżeniu strony (F5): profil użytkownika + ostatnia aktywna rozmowa
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        // W3: upewnij się, że użytkownik ma rekord w user_profiles
+        const userId = ensureUserId();
+        await supabase
+          .from('user_profiles')
+          .upsert({ id: userId }, { onConflict: 'id', ignoreDuplicates: true });
+
+        // W4: "Kontynuuj rozmowę" z /history żąda konkretnego ID;
+        // bez tego wczytujemy po prostu ostatnio aktywną rozmowę.
+        const conv = requestedConversationId
+          ? { id: requestedConversationId }
+          : await supabase
+              .from('conversations')
+              .select('id')
+              .order('updated_at', { ascending: false })
+              .limit(1)
+              .maybeSingle()
+              .then((r) => r.data);
+        if (!conv || cancelled) return;
+        convIdRef.current = conv.id;
+        const { data: msgs } = await supabase
+          .from('messages')
+          .select('id, role, content')
+          .eq('conversation_id', conv.id)
+          .order('created_at', { ascending: true });
+        if (msgs && msgs.length > 0 && !cancelled) {
+          setMessages(
+            msgs.map((m) => ({
+              id: m.id,
+              role: m.role === 'user' ? ('user' as const) : ('assistant' as const),
+              parts: [{ type: 'text' as const, text: m.content ?? '' }],
+            })),
+          );
+        }
+      } finally {
+        if (!cancelled) setHistoryLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const isLoading = status === 'submitted' || status === 'streaming';
 
@@ -65,7 +183,10 @@ export default function Page() {
     const trimmed = text.trim();
     if (!trimmed || isLoading) return;
     lastSentModelRef.current = model;
-    sendMessage({ text: trimmed }, { body: { model } });
+    // W3: userId w body — serwer dociąga profil i personalizuje prompt
+    sendMessage({ text: trimmed }, { body: { model, userId: ensureUserId() } });
+    // W2: zapis do Supabase w tle — UI nie czeka na bazę
+    void persistMessage('user', trimmed);
     setInput('');
   };
 
@@ -74,9 +195,14 @@ export default function Page() {
     ask(input);
   };
 
+  // W2: "+ Nowa rozmowa" — czyści chat i odpina conversation_id;
+  // nowy rekord w conversations powstanie przy pierwszej wiadomości
+  // (dzięki temu nie zostawiamy pustych rozmów w bazie).
   const newConversation = () => {
     setMessages([]);
     setMsgModels({});
+    convIdRef.current = null;
+    convPromiseRef.current = null;
   };
 
   const exportConversation = async () => {
@@ -103,15 +229,43 @@ export default function Page() {
         padding: '0 16px',
       }}
     >
-      {/* Nagłówek: imię + rola + opis */}
-      <header style={{ padding: '20px 4px 12px', borderBottom: '1px solid #333' }}>
-        <div style={{ fontSize: 22, fontWeight: 700 }}>
-          ⚙️ Marcin — Automatyk PLC / SCADA
+      {/* Nagłówek: imię + rola + opis + nowa rozmowa (W2) */}
+      <header
+        style={{
+          padding: '20px 4px 12px',
+          borderBottom: '1px solid #333',
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <div>
+          <div style={{ fontSize: 22, fontWeight: 700 }}>
+            ⚙️ Marcin — Automatyk PLC / SCADA
+          </div>
+          <div style={{ fontSize: 13, color: '#888', marginTop: 4 }}>
+            Ekspert od automatyki przemysłowej. Zapytaj mnie o PLC Siemens (TIA Portal),
+            SCADA / HMI (WinCC) lub sieci Profinet.
+          </div>
         </div>
-        <div style={{ fontSize: 13, color: '#888', marginTop: 4 }}>
-          Ekspert od automatyki przemysłowej. Zapytaj mnie o PLC Siemens (TIA Portal),
-          SCADA / HMI (WinCC) lub sieci Profinet.
-        </div>
+        <button
+          type="button"
+          onClick={newConversation}
+          style={{
+            background: '#1a1a2a',
+            border: '1px solid #333',
+            color: '#cfcfe0',
+            borderRadius: 10,
+            padding: '8px 14px',
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          + Nowa rozmowa
+        </button>
       </header>
 
       {/* Panel: Kontekst rozmowy (zwijany) */}
@@ -214,7 +368,27 @@ export default function Page() {
           gap: 12,
         }}
       >
-        {messages.length === 0 && (
+        {/* W2: spinner podczas wczytywania historii z Supabase */}
+        {historyLoading && (
+          <div style={{ marginTop: 24, textAlign: 'center', color: '#8a8aa0', fontSize: 14 }}>
+            <span
+              style={{
+                display: 'inline-block',
+                width: 16,
+                height: 16,
+                border: '2px solid #333',
+                borderTopColor: '#7c3aed',
+                borderRadius: '50%',
+                marginRight: 8,
+                verticalAlign: '-3px',
+                animation: 'spin 0.8s linear infinite',
+              }}
+            />
+            Wczytuję rozmowę z bazy…
+          </div>
+        )}
+
+        {!historyLoading && messages.length === 0 && (
           <div style={{ marginTop: 24, textAlign: 'center' }}>
             <p style={{ color: '#777', marginBottom: 16 }}>
               Napisz coś albo wybierz przykładowe pytanie:

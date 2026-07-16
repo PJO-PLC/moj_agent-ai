@@ -11,6 +11,7 @@ const LINKS = [
   { href: '/', label: '🏠 Dashboard' },
   { href: '/capetown', label: '🇿🇦 Cape Town' },
   { href: '/chat', label: '💬 Chat' },
+  { href: '/history', label: '📜 Historia' },
   { href: '/react', label: '🔄 ReAct' },
   { href: '/travel', label: '✈️ Podróże' },
   { href: '/agent', label: '🤖 Agent' },

@@ -1,5 +1,6 @@
 import { anthropic } from '@/lib/anthropic';
 import { agentTools } from '@/lib/tools';
+import { getProfile, personalizationPrompt, profileTools } from '@/lib/profile';
 import { streamText, stepCountIs, convertToModelMessages, type UIMessage } from 'ai';
 
 // Pozwól na strumieniowanie odpowiedzi do 60 sekund (Opus + narzędzia bywają wolniejsze)
@@ -70,20 +71,29 @@ Masz dostęp do narzędzi — sam decydujesz, których użyć (możesz łączyć
 - Jeśli po 3 nieudanych próbach nie masz danych — powiedz wprost, czego brakuje.`;
 
 export async function POST(req: Request) {
-  const { messages, model }: { messages: UIMessage[]; model?: string } =
-    await req.json();
+  const {
+    messages,
+    model,
+    userId,
+  }: { messages: UIMessage[]; model?: string; userId?: string } = await req.json();
 
   const modelId = MODELS[model ?? 'flash'] ?? MODELS.flash;
 
+  // Lekcja 5, W3: personalizacja — profil z Supabase (imię + preferencje)
+  const profile = userId ? await getProfile(userId) : null;
+  const system = SYSTEM_PROMPT + (userId ? personalizationPrompt(profile) : '');
+
   const result = streamText({
     model: anthropic(modelId),
-    system: SYSTEM_PROMPT,
+    system,
     messages: await convertToModelMessages(messages),
     tools: {
       // Lekcja 3, W1: natywne wyszukiwanie Anthropic — ten sam klucz Claude
       web_search: anthropic.tools.webSearch_20250305({ maxUses: 5 }),
       // Lekcja 4, W1: pełny zestaw 10 narzędzi z lib/tools.ts
       ...agentTools,
+      // Lekcja 5, W3: zapis imienia i preferencji do user_profiles
+      ...(userId ? profileTools(userId) : {}),
     },
     // W4: agent może łączyć wiele narzędzi w jednym zadaniu
     stopWhen: stepCountIs(8),
