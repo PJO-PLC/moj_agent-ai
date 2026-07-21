@@ -18,12 +18,23 @@ const DIMENSIONS = 768;
 
 // Najczęstsze polskie/angielskie słowa funkcyjne — pomijamy je, żeby nie
 // zdominowały wektora (inaczej każdy dokument byłby "podobny" przez same "i", "w", "the").
+// Lista w formie "złożonej" (bez diakrytyków) — tokeny też składamy przed sprawdzeniem.
 const STOPWORDS = new Set([
-  'i', 'w', 'z', 'o', 'a', 'na', 'do', 'nie', 'to', 'jest', 'są', 'oraz', 'dla',
-  'jak', 'co', 'czy', 'mam', 'ma', 'że', 'się', 'ale', 'lub', 'to', 'ten', 'ta',
-  'te', 'ich', 'go', 'ją', 'być', 'przez', 'po', 'za', 'od', 'u', 'we', 'ze',
-  'the', 'a', 'an', 'is', 'are', 'to', 'of', 'in', 'on', 'for', 'and', 'or', 'it',
+  'i', 'w', 'z', 'o', 'a', 'na', 'do', 'nie', 'to', 'jest', 'sa', 'oraz', 'dla',
+  'jak', 'co', 'czy', 'mam', 'ma', 'ze', 'sie', 'ale', 'lub', 'ten', 'ta',
+  'te', 'ich', 'go', 'ja', 'byc', 'przez', 'po', 'za', 'od', 'u', 'we',
+  'the', 'an', 'is', 'are', 'of', 'in', 'on', 'for', 'and', 'or', 'it',
 ]);
+
+// Składanie polskich diakrytyków: "anulować" i "anulowac" mają być tym samym
+// tokenem — użytkownicy często piszą bez ogonków.
+function foldDiacritics(str: string): string {
+  return str.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l');
+}
+
+// Proste stemowanie prefiksowe: polska odmiana ("pakiet/pakietu/pakiety",
+// "anulowac/anulowanie") sprowadza się do wspólnego początku słowa.
+const STEM_LENGTH = 6;
 
 // Prosty, szybki 32-bitowy hash łańcucha (wariant FNV-1a) — deterministyczny,
 // bez zależności zewnętrznych.
@@ -37,8 +48,10 @@ function fnv1a(str: string): number {
 }
 
 function tokenize(text: string): string[] {
-  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  return words.filter((w) => w.length >= 2 && !STOPWORDS.has(w));
+  const words = foldDiacritics(text.toLowerCase()).match(/[\p{L}\p{N}]+/gu) ?? [];
+  return words
+    .filter((w) => w.length >= 2 && !STOPWORDS.has(w))
+    .map((w) => w.slice(0, STEM_LENGTH));
 }
 
 /**

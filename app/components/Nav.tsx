@@ -13,6 +13,7 @@ const LINKS = [
   { href: '/chat', label: '💬 Chat' },
   { href: '/history', label: '📜 Historia' },
   { href: '/upload', label: '📚 Baza wiedzy' },
+  { href: '/knowledge', label: '🔎 Wiedza — podgląd' },
   { href: '/react', label: '🔄 ReAct' },
   { href: '/travel', label: '✈️ Podróże' },
   { href: '/agent', label: '🤖 Agent' },

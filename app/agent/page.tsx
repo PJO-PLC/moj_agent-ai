@@ -80,6 +80,15 @@ function shortJson(value: unknown, max = 160) {
   return s.length > max ? s.slice(0, max) + '…' : s;
 }
 
+// Lekcja 6, W4: linie "📎 Źródło: ..." renderujemy jako osobny badge
+function splitSources(text: string): { body: string; sources: string[] } {
+  const lines = text.split('\n');
+  return {
+    body: lines.filter((l) => !l.trim().startsWith('📎')).join('\n').trim(),
+    sources: lines.filter((l) => l.trim().startsWith('📎')),
+  };
+}
+
 function readImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!ACCEPTED.includes(file.type)) {
@@ -406,26 +415,57 @@ export default function AgentPage() {
                 </div>
               )}
 
-              {/* Tekst odpowiedzi / wiadomości */}
+              {/* Tekst odpowiedzi / wiadomości (W4: źródła jako osobny badge) */}
               {parts
                 .filter((p) => p.type === 'text' && p.text)
-                .map((p, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      alignSelf: isUser ? 'flex-end' : 'flex-start',
-                      maxWidth: '85%',
-                      background: isUser ? '#2a2a3a' : '#1a1a2a',
-                      border: isUser ? 'none' : '1px solid #333',
-                      borderRadius: 14,
-                      padding: '10px 14px',
-                      whiteSpace: 'pre-wrap',
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    {p.text}
-                  </div>
-                ))}
+                .map((p, i) => {
+                  const { body, sources } = isUser
+                    ? { body: p.text ?? '', sources: [] as string[] }
+                    : splitSources(p.text ?? '');
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        alignSelf: isUser ? 'flex-end' : 'flex-start',
+                        maxWidth: '85%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: isUser ? 'flex-end' : 'flex-start',
+                        gap: 6,
+                      }}
+                    >
+                      {body && (
+                        <div
+                          style={{
+                            background: isUser ? '#2a2a3a' : '#1a1a2a',
+                            border: isUser ? 'none' : '1px solid #333',
+                            borderRadius: 14,
+                            padding: '10px 14px',
+                            whiteSpace: 'pre-wrap',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {body}
+                        </div>
+                      )}
+                      {sources.map((s, j) => (
+                        <div
+                          key={j}
+                          style={{
+                            fontSize: 12,
+                            color: '#9a9ab5',
+                            background: '#14141c',
+                            border: '1px dashed #3a3a4a',
+                            borderRadius: 8,
+                            padding: '5px 10px',
+                          }}
+                        >
+                          {s.trim()}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
 
               {/* Źródła (web_search) */}
               {sources.length > 0 && (

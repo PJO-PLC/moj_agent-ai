@@ -27,6 +27,18 @@ function messageText(message: { parts: Array<{ type: string; text?: string }> })
     .join('');
 }
 
+// Lekcja 6, W4: linie "📎 Źródło: ..." wyciągamy z treści i renderujemy
+// jako osobny, wyróżniony element pod odpowiedzią.
+function splitSources(text: string): { body: string; sources: string[] } {
+  const lines = text.split('\n');
+  const sources = lines.filter((l) => l.trim().startsWith('📎'));
+  const body = lines
+    .filter((l) => !l.trim().startsWith('📎'))
+    .join('\n')
+    .trim();
+  return { body, sources };
+}
+
 // Lekcja 5, W4: strona /history linkuje tu przez ?conversation=ID ("Kontynuuj
 // rozmowę"). useSearchParams wymaga granicy Suspense w App Routerze.
 export default function Page() {
@@ -426,7 +438,12 @@ function ChatPage() {
 
         {messages.map((message) => {
           const isUser = message.role === 'user';
-          const text = messageText(message);
+          const fullText = messageText(message);
+          // W4: u agenta oddzielamy cytowane źródła od treści odpowiedzi
+          const { body, sources } = isUser
+            ? { body: fullText, sources: [] as string[] }
+            : splitSources(fullText);
+          const text = body;
           const usedModel = msgModels[message.id];
 
           return (
@@ -467,6 +484,22 @@ function ChatPage() {
               >
                 {text}
               </div>
+              {/* W4: cytowane źródła z bazy wiedzy — wyróżnione pod odpowiedzią */}
+              {sources.map((s, i) => (
+                <div
+                  key={i}
+                  style={{
+                    fontSize: 12,
+                    color: '#9a9ab5',
+                    background: '#14141c',
+                    border: '1px dashed #3a3a4a',
+                    borderRadius: 8,
+                    padding: '5px 10px',
+                  }}
+                >
+                  {s.trim()}
+                </div>
+              ))}
             </div>
           );
         })}

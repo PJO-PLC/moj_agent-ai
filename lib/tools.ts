@@ -1,5 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
+import { supabase } from './supabase';
+import { embedText } from './embeddings';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Lekcja 4, W1: centralny zestaw narzędzi agenta (10 sztuk).
@@ -307,6 +309,89 @@ export const getNotes = tool({
   },
 });
 
+// ── Lekcja 6, W3+W4: searchKnowledge — RAG, wyszukiwanie w bazie wiedzy ────
+export type KnowledgeResult = {
+  title: string;
+  content: string;
+  similarity: number;
+  metadata: Record<string, unknown>;
+  added_at: string | null;
+};
+
+export type KnowledgeSearchOutput =
+  | { error: string }
+  | { results: KnowledgeResult[]; total_found: number; source_documents: string[]; message?: string };
+
+// Wspólna logika dla narzędzia agenta ORAZ endpointu /api/search-knowledge
+// (wyszukiwarka na stronie /knowledge — test RAG bez agenta).
+export async function searchKnowledgeBase(query: string): Promise<KnowledgeSearchOutput> {
+  if (!query || !query.trim()) {
+    return { error: 'Podaj zapytanie do wyszukania.' };
+  }
+  // Embedding pytania liczony TĄ SAMĄ metodą co przy zapisie w /upload
+  // (lokalny hashing — patrz lib/embeddings.ts). Próg podobieństwa jest
+  // niski (0.1, nie 0.5 jak przy prawdziwych embeddingach), bo pseudo-
+  // embeddingi dają niższe podobieństwa kosinusowe — liczy się ranking.
+  const embedding = embedText(query);
+  const { data, error } = await supabase.rpc('match_documents', {
+    query_embedding: embedding,
+    match_threshold: 0.1,
+    match_count: 5,
+  });
+  if (error) {
+    return { error: `Błąd wyszukiwania w bazie wiedzy: ${error.message}` };
+  }
+  const rows =
+    (data as Array<{
+      id: string;
+      title: string;
+      content: string;
+      metadata: Record<string, unknown> | null;
+      similarity: number;
+    }>) ?? [];
+
+  if (rows.length === 0) {
+    return {
+      results: [],
+      total_found: 0,
+      source_documents: [],
+      message: 'Nie znaleziono informacji w bazie wiedzy.',
+    };
+  }
+
+  // W4: data dodania fragmentów (match_documents nie zwraca created_at)
+  const dates = new Map<string, string>();
+  const { data: dateRows } = await supabase
+    .from('documents')
+    .select('id, created_at')
+    .in('id', rows.map((r) => r.id));
+  for (const d of dateRows ?? []) dates.set(d.id, d.created_at);
+
+  const results: KnowledgeResult[] = rows.map((r) => ({
+    title: r.title,
+    content: r.content,
+    similarity: Math.round(r.similarity * 100) / 100,
+    metadata: r.metadata ?? {},
+    added_at: dates.get(r.id)?.slice(0, 10) ?? null,
+  }));
+
+  return {
+    results,
+    total_found: results.length,
+    // W4: unikalne tytuły — agent wie, co zacytować w "📎 Źródło:"
+    source_documents: [...new Set(results.map((r) => r.title))],
+  };
+}
+
+export const searchKnowledge = tool({
+  description:
+    'Wyszukuje informacje w bazie wiedzy firmy (cenniki, FAQ, regulaminy, oferty). Używaj ZAWSZE gdy użytkownik pyta o: ceny, pakiety, koszty; procedury, regulaminy, warunki; FAQ, pytania o firmę/usługi; cokolwiek co może być w dokumentach firmowych.',
+  inputSchema: z.object({
+    query: z.string().describe('Pytanie użytkownika, np. "ile kosztuje pakiet premium"'),
+  }),
+  execute: async ({ query }) => searchKnowledgeBase(query),
+});
+
 // ── Z LEKCJI 3: readWebPage (z timeoutem i obsługą błędów — W3) ────────────
 export const readWebPage = tool({
   description:
@@ -371,6 +456,7 @@ export const agentTools = {
   searchWikipedia,
   saveNote,
   getNotes,
+  searchKnowledge,
   readWebPage,
   generateImage,
 };

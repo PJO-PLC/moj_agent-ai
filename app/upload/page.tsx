@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -77,6 +77,53 @@ export default function UploadPage() {
 
   const [docs, setDocs] = useState<DocSummary[] | null>(null);
   const [deletingTitle, setDeletingTitle] = useState<string | null>(null);
+
+  // W2+: OCR — skan/zdjęcie/PDF czytany przez Claude, tekst wpada do textarea
+  const [extracting, setExtracting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const extractFromFile = async (file: File) => {
+    const isPdf = file.type === 'application/pdf';
+    const isImage = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type);
+    if (!isPdf && !isImage) {
+      setErrorMessage('Obsługiwane formaty: PDF, PNG, JPG, GIF, WEBP.');
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setErrorMessage('Plik jest za duży (max 15 MB).');
+      return;
+    }
+
+    setExtracting(true);
+    setErrorMessage(null);
+    setResultMessage(null);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error('Nie udało się wczytać pliku.'));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await fetch('/api/extract-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file: dataUrl, mediaType: file.type }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? `Serwer zwrócił błąd ${res.status}.`);
+
+      setContent(body.text);
+      if (!title.trim()) {
+        setTitle(file.name.replace(/\.(pdf|png|jpe?g|gif|webp)$/i, ''));
+      }
+      setResultMessage('📎 Tekst odczytany — przejrzyj poniżej i kliknij „Zapisz w bazie wiedzy".');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Nie udało się odczytać pliku.');
+    } finally {
+      setExtracting(false);
+    }
+  };
 
   const loadDocs = async () => {
     const { data, error } = await supabase
@@ -192,7 +239,7 @@ export default function UploadPage() {
           </div>
         </header>
 
-        {/* Przykładowe dokumenty */}
+        {/* Przykładowe dokumenty + upload pliku (OCR przez Claude) */}
         <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
           {EXAMPLES.map((ex) => (
             <button
@@ -212,6 +259,34 @@ export default function UploadPage() {
               {ex.label}
             </button>
           ))}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf,image/png,image/jpeg,image/gif,image/webp"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void extractFromFile(file);
+              e.target.value = '';
+            }}
+            style={{ display: 'none' }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={extracting}
+            style={{
+              background: extracting ? '#333' : '#1e3a5f',
+              border: '1px solid #2a5a8f',
+              color: '#cfe4ff',
+              borderRadius: 999,
+              padding: '7px 14px',
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: extracting ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {extracting ? '⏳ Odczytuję tekst z pliku…' : '📎 Wgraj PDF / zdjęcie (OCR)'}
+          </button>
         </div>
 
         {/* Formularz */}
